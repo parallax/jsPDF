@@ -3759,9 +3759,10 @@ function jsPDF(options) {
 
     //charSpace
 
-    charSpace = options.charSpace || activeCharSpace;
+    charSpace =
+      options.charSpace === undefined ? activeCharSpace : options.charSpace;
 
-    if (typeof charSpace !== "undefined") {
+    if (charSpace || typeof activeCharSpace !== "undefined") {
       xtra += hpf(scale(charSpace)) + " Tc\n";
       this.setCharSpace(this.getCharSpace() || 0);
     }
@@ -3848,7 +3849,6 @@ function jsPDF(options) {
     var leading = activeFontSize * lineHeight;
     var pageWidth = scope.internal.pageSize.getWidth();
     var activeFont = fonts[activeFontKey];
-    charSpace = options.charSpace || activeCharSpace;
     maxWidth = options.maxWidth || 0;
 
     var lineWidths;
@@ -3856,14 +3856,15 @@ function jsPDF(options) {
 
     var wordSpacingPerLine = [];
     var findWidth = function(v) {
+      var fontSize = scope.getFontSize();
       return (
         (scope.getStringUnitWidth(v, {
           font: activeFont,
           charSpace: charSpace,
-          fontSize: activeFontSize,
+          fontSize: fontSize,
           doKerning: false
         }) *
-          activeFontSize) /
+          fontSize) /
         scaleFactor
       );
     };

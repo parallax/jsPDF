@@ -6,6 +6,21 @@
 
 describe("Module: split_text_to_size", () => {
   beforeAll(loadGlobals);
+  it("uses the document unit for spacing between glyphs", () => {
+    const doc = new jsPDF({ unit: "mm" });
+    doc.setFont("courier");
+    doc.setFontSize(10);
+    doc.setCharSpace(1);
+    const base = doc.getStringUnitWidth("AAAA", { charSpace: 0 });
+    expect(base).toBeCloseTo(2.4, 8);
+    expect(doc.getStringUnitWidth("AAAA")).toBeCloseTo(
+      base + (3 * doc.internal.scaleFactor) / 10,
+      8
+    );
+    expect(doc.getStringUnitWidth("A")).toBeCloseTo(0.6, 8);
+    expect(doc.getStringUnitWidth("")).toBe(0);
+  });
+
   it("getStringUnitWidth", () => {
     var doc = new jsPDF();
     doc.setFont("Courier");
