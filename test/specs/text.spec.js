@@ -236,6 +236,20 @@ break`
     comparePdf(doc.output(), "letter-spacing.pdf", "text");
   });
 
+  it("aligns letter-spaced text using only the gaps between glyphs", () => {
+    const doc = new jsPDF({ unit: "pt", floatPrecision: 2 });
+    doc.setFont("courier");
+    doc.setFontSize(10);
+    doc.setCharSpace(2);
+    doc.text("AAAA", 100, 40, { align: "center" });
+    doc.text("AAAA", 100, 60, { align: "right", charSpace: 0 });
+    doc.text("A", 100, 80, { align: "right", charSpace: -2 });
+    const output = doc.output();
+    expect(output).toMatch(/85\. [\d.]+ Td\n\(AAAA\) Tj/);
+    expect(output).toMatch(/0\. Tc\n76\. [\d.]+ Td\n\(AAAA\) Tj/);
+    expect(output).toMatch(/94\. [\d.]+ Td\n\(A\) Tj/);
+  });
+
   it("should render horizontally scaled text", () => {
     const doc = jsPDF({ floatPrecision: 2 });
     doc.text("hello", 10, 10, { horizontalScale: 0.5 });

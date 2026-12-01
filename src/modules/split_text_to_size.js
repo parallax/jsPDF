@@ -122,7 +122,10 @@ import { jsPDF } from "../jspdf.js";
 
     var fontSize = options.fontSize || this.internal.getFontSize();
     var font = options.font || this.internal.getFont();
-    var charSpace = options.charSpace || this.internal.getCharSpace();
+    var charSpace =
+      options.charSpace === undefined
+        ? this.internal.getCharSpace()
+        : options.charSpace;
     var result = 0;
 
     if (API.processArabic) {
@@ -130,8 +133,7 @@ import { jsPDF } from "../jspdf.js";
     }
 
     if (typeof font.metadata.widthOfString === "function") {
-      result =
-        font.metadata.widthOfString(text, fontSize, charSpace) / fontSize;
+      result = font.metadata.widthOfString(text, fontSize, 0) / fontSize;
     } else {
       result = getCharWidthsArray
         .apply(this, arguments)
@@ -139,7 +141,9 @@ import { jsPDF } from "../jspdf.js";
           return pv + cv;
         }, 0);
     }
-    return result;
+    // Spacing changes the distance between glyphs, not the final glyph width.
+    var gaps = Math.max(text.length - 1, 0);
+    return result + (gaps * charSpace * this.internal.scaleFactor) / fontSize;
   });
 
   /**
