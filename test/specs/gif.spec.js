@@ -19,4 +19,15 @@ describe("Module: GIFSupport", () => {
 
     comparePdf(doc.output(), "gif.pdf", "addimage");
   });
+  it("keeps transparent pixels separate from opaque pixels of the same color", () => {
+    // Two black pixels; the first is opaque and the second is transparent.
+    const gif =
+      "data:image/gif;base64,R0lGODlhAgABAIEAAAAAAAAAAAAAAAAAACH5BAEAAAAALAAAAAACAAEAAAgFAAMACAgAOw==";
+    const doc = new jsPDF();
+    doc.addImage(gif, "GIF", 0, 0, 2, 1, undefined, "NONE");
+    const image = doc.getImageProperties(gif);
+    expect(image.data.charCodeAt(0)).not.toBe(0);
+    expect(image.data.charCodeAt(1)).toBe(0);
+    expect(doc.output()).toContain("/Mask [0 0 ]");
+  });
 });
