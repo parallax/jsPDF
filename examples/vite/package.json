@@ -14,7 +14,7 @@
   "dependencies": {
     "@babel/runtime": "^7.28.4",
     "canvg": "^4.0.3",
-    "dompurify": "^3.2.7",
+    "dompurify": "^3.5.0",
     "fast-png": "^7.0.1",
     "fflate": "^0.8.2",
     "html2canvas": "^1.4.1",
