@@ -39,6 +39,93 @@ describe("Module: addimage", () => {
     expect(doc.__addimage__.sHashCode("testtest")).toEqual(-1145835484);
   });
 
+  [
+    Uint8Array,
+    Uint8ClampedArray,
+    Int8Array,
+    Uint16Array,
+    Int16Array,
+    Uint32Array,
+    Int32Array,
+    Float32Array,
+    Float64Array
+  ].forEach(View => {
+    it("hashes the complete byte range of " + View.name, () => {
+      const buffer = new Uint8Array([
+        99,
+        88,
+        77,
+        66,
+        55,
+        44,
+        33,
+        22,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]).buffer;
+      const view = new View(buffer, 8, 8 / View.BYTES_PER_ELEMENT);
+      const hash = new jsPDF().__addimage__.sHashCode;
+      expect(hash(view)).toEqual(hash("\x01\x02\x03\x04\x05\x06\x07\x08"));
+    });
+  });
+
+  it("hashes an odd-sized subarray without including surrounding bytes", () => {
+    const hash = new jsPDF().__addimage__.sHashCode;
+    const first = new Uint8Array([99, 1, 2, 3, 88]).subarray(1, 4);
+    const second = new Uint8Array([77, 1, 2, 3, 66]).subarray(1, 4);
+    expect(hash(first)).toEqual(hash("\x01\x02\x03"));
+    expect(hash(first)).toEqual(hash(second));
+    expect(hash(first)).not.toEqual(hash(new Uint8Array([1, 2, 4])));
+  });
+
+  [
+    ["distinct RGBA images with automatic aliases", false, false, 2],
+    ["identical RGBA images with automatic aliases", true, false, 1],
+    ["distinct RGBA images with explicit aliases", false, true, 2]
+  ].forEach(([name, identical, explicit, expectedCount]) => {
+    it("preserves " + name, () => {
+      const doc = new jsPDF();
+      const first = new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]);
+      const second = identical
+        ? first
+        : new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]);
+      doc.addImage(
+        { data: first, width: 2, height: 1 },
+        "RGBA",
+        10,
+        10,
+        40,
+        20,
+        explicit ? "first" : undefined
+      );
+      doc.addImage(
+        { data: second, width: 2, height: 1 },
+        "RGBA",
+        60,
+        10,
+        40,
+        20,
+        explicit ? "second" : undefined
+      );
+      const images = Object.values(doc.internal.collections.addImage_images);
+      expect(images.length).toEqual(expectedCount);
+      expect((doc.output().match(/\/Subtype \/Image\b/g) || []).length).toEqual(
+        expectedCount
+      );
+      expect(images.map(image => image.data)).toEqual(
+        identical
+          ? ["\xff\x00\x00\x00\x00\xff"]
+          : ["\xff\x00\x00\x00\x00\xff", "\xff\x00\x00\x00\xff\x00"]
+      );
+    });
+  });
+
   if (typeof global !== "object") {
     it("addImage: canvas in addImage", () => {
       var doc = new jsPDF();
@@ -64,7 +151,9 @@ describe("Module: addimage", () => {
       canvas.width = 0;
       canvas.height = 100;
 
-      var expectedError = new Error("Given canvas must have data. Canvas width: 0, height: 100");
+      var expectedError = new Error(
+        "Given canvas must have data. Canvas width: 0, height: 100"
+      );
 
       expect(function() {
         doc.addImage(canvas, 10, 10);
