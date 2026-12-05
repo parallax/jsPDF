@@ -731,7 +731,7 @@ function jsPDF(options) {
   });
 
   var objectNumber = 0; // 'n' Current object number
-  var offsets = []; // List of offsets. Activated and reset by buildDocument(). Pupulated by various calls buildDocument makes.
+  var offsets = []; // List of offsets. Activated and reset by buildDocument(). Populated by various calls buildDocument makes.
   var content = [];
   var contentLength = 0;
   var additionalObjects = [];
@@ -1576,7 +1576,7 @@ function jsPDF(options) {
     return oid;
   });
 
-  // Does not output the object.  The caller must call newObjectDeferredBegin(oid) before outputing any data
+  // Does not output the object.  The caller must call newObjectDeferredBegin(oid) before outputting any data
   var newObjectDeferred = (API.__private__.newObjectDeferred = function() {
     objectNumber++;
     offsets[objectNumber] = function() {
@@ -4988,7 +4988,7 @@ function jsPDF(options) {
    * Add a custom font to the current instance.
    *
    * @param {string} postScriptName PDF specification full name for the font.
-   * @param {string} id PDF-document-instance-specific label assinged to the font.
+   * @param {string} id PDF-document-instance-specific label assigned to the font.
    * @param {string} fontStyle Style of the Font.
    * @param {number | string} fontWeight Weight of the Font.
    * @param {Object} encoding Encoding_name-to-Font_metrics_object mapping.
