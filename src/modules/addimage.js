@@ -581,9 +581,14 @@ import { atob } from "../libs/AtobBtoa.js";
         hash |= 0; // Convert to 32bit integer
       }
     } else if (isArrayBufferView(data)) {
-      len = data.byteLength / 2;
+      const bytes = new Uint8Array(
+        data.buffer,
+        data.byteOffset,
+        data.byteLength
+      );
+      len = bytes.length;
       for (i = 0; i < len; i++) {
-        hash = (hash << 5) - hash + data[i];
+        hash = (hash << 5) - hash + bytes[i];
         hash |= 0; // Convert to 32bit integer
       }
     }
