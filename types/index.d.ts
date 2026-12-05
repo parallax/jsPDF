@@ -102,7 +102,7 @@ declare module "jspdf" {
     /** Timeout for loading images, in milliseconds. Setting it to 0 will result in no timeout. */
     imageTimeout?: number;
 
-    /** Whether to render each letter seperately. Necessary if letter-spacing is used. */
+    /** Whether to render each letter separately. Necessary if letter-spacing is used. */
     letterRendering?: boolean;
 
     /** Whether to log events in the console. */
@@ -132,7 +132,7 @@ declare module "jspdf" {
     /** Define the width of the canvas in pixels. If null, renders with full width of the window. */
     width?: number;
 
-    /** Define the heigt of the canvas in pixels. If null, renders with full height of the window. */
+    /** Define the height of the canvas in pixels. If null, renders with full height of the window. */
     height?: number;
 
     /** Crop canvas x-coordinate */

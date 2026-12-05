@@ -128,7 +128,7 @@ import { jsPDF } from "../jspdf.js";
   };
 
   /**
-   * The toDataURL() method is just a stub to throw an error if accidently called.
+   * The toDataURL() method is just a stub to throw an error if accidentally called.
    *
    * @name toDataURL
    * @function

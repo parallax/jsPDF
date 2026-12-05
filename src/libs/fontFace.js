@@ -269,7 +269,7 @@ export function resolveFontFace(fontFaceMap, rules, opts) {
   matches = matches || fontFaceMap[defaultFontFamily];
 
   if (!matches) {
-    // At this point we should definitiely have a font family, but if we
+    // At this point we should definitely have a font family, but if we
     // don't there is something wrong with our configuration
     throw new Error(
       "Could not find a font-family for the rule '" +
