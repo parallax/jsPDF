@@ -15,6 +15,7 @@ var jsPDFEditor = (function() {
       "landscape.js": "Landscape",
       "lines.js": "Lines",
       "rectangles.js": "Rectangles",
+      "patterns.js": "Patterns",
       "string-splitting.js": "String Splitting",
       "text-colors.js": "Text colors",
       "triangles.js": "Triangles",
