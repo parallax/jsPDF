@@ -1,7 +1,7 @@
 // Karma configuration
 "use strict";
 const karmaConfig = require("../karma.common.conf.js");
-const resolve = require("rollup-plugin-node-resolve");
+const { nodeResolve: resolve } = require("@rollup/plugin-node-resolve");
 
 module.exports = config => {
   config.set({
