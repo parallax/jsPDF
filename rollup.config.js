@@ -1,7 +1,7 @@
 import terser from "@rollup/plugin-terser";
 import { babel } from "@rollup/plugin-babel";
 import RollupPluginPreprocess from "rollup-plugin-preprocess";
-import resolve from "rollup-plugin-node-resolve";
+import { nodeResolve as resolve } from "@rollup/plugin-node-resolve";
 import commonjs from "rollup-plugin-commonjs";
 import replace from "@rollup/plugin-replace";
 import license from "rollup-plugin-license";
@@ -55,6 +55,17 @@ const externals = matchSubmodules([
   ...Object.keys(pkg.peerDependencies || {}),
   ...Object.keys(pkg.optionalDependencies || {})
 ]);
+
+// fast-png (and its iobuffer dependency) are ESM-only, so the CommonJS build
+// bundles them instead of emitting require("fast-png"), which would fail on
+// Node versions without require(esm) support.
+const nodeExternals = matchSubmodules(
+  [
+    ...Object.keys(pkg.dependencies || {}),
+    ...Object.keys(pkg.peerDependencies || {}),
+    ...Object.keys(pkg.optionalDependencies || {})
+  ].filter(dep => dep !== "fast-png")
+);
 
 const umd = {
   input: "src/index.js",
@@ -133,7 +144,7 @@ const node = {
       plugins: [terser(terserOptions)]
     }
   ],
-  external: externals,
+  external: nodeExternals,
   plugins: [
     resolve(),
     RollupPluginPreprocess({ context: { MODULE_FORMAT: "cjs" } }),
