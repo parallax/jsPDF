@@ -26,6 +26,86 @@ describe("Core: Standard Text", () => {
     doc.text(20, 20, "This is a test!", null, 20);
     comparePdf(doc.output(), "angle.pdf", "text");
   });
+
+  // Returns the absolute start position and the direction of each line of text
+  const getLines = doc => {
+    const number = "(-?[\\d.]+)";
+    const operators = new RegExp(
+      `(?:${Array(6)
+        .fill(number)
+        .join(" ")} Tm|${number} ${number} Td)\\n`,
+      "g"
+    );
+    const lines = [];
+    let matrix = [1, 0, 0, 1, 0, 0];
+    let match;
+    while ((match = operators.exec(doc.output())) !== null) {
+      if (match[1] !== undefined) {
+        matrix = match.slice(1, 7).map(Number);
+      } else {
+        const [a, b, c, d, e, f] = matrix;
+        const [x, y] = match.slice(7, 9).map(Number);
+        matrix = [a, b, c, d, a * x + c * y + e, b * x + d * y + f];
+      }
+      lines.push({ x: matrix[4], y: matrix[5], cos: matrix[0] });
+    }
+    return lines;
+  };
+
+  ["left", "center", "right"].forEach(align => {
+    ["single line", ["first line", "second", "the third line"]].forEach(
+      text => {
+        it(`should rotate ${align} aligned text around its anchor (${
+          Array.isArray(text) ? "multiple lines" : "single line"
+        })`, () => {
+          const render = angle => {
+            const doc = jsPDF({ unit: "pt", floatPrecision: 16 });
+            doc.text(text, 200, 300, { align, angle });
+            return getLines(doc);
+          };
+          const height = jsPDF({ unit: "pt" }).internal.pageSize.getHeight();
+          const anchor = { x: 200, y: height - 300 };
+          const cos = Math.cos(Math.PI / 6);
+          const sin = Math.sin(Math.PI / 6);
+
+          const expected = render(0).map(({ x, y }) => ({
+            x: anchor.x + cos * (x - anchor.x) - sin * (y - anchor.y),
+            y: anchor.y + sin * (x - anchor.x) + cos * (y - anchor.y)
+          }));
+          const actual = render(30);
+
+          expect(actual.length).toBe(expected.length);
+          actual.forEach((line, i) => {
+            expect(line.x).toBeCloseTo(expected[i].x, 2);
+            expect(line.y).toBeCloseTo(expected[i].y, 2);
+            expect(line.cos).toBeCloseTo(cos, 5);
+          });
+        });
+      }
+    );
+  });
+
+  it("should place aligned lines below each other in advanced API mode", () => {
+    const text = ["first line", "second", "the third line"];
+    const compat = jsPDF({ unit: "pt", floatPrecision: 16 });
+    compat.text(text, 200, 300, { align: "center" });
+    const expected = getLines(compat);
+
+    const advanced = jsPDF({ unit: "pt", floatPrecision: 16 });
+    advanced.advancedAPI(doc => {
+      doc.text(text, 200, 300, { align: "center" });
+    });
+    const actual = getLines(advanced);
+    const height = advanced.internal.pageSize.getHeight();
+
+    expect(actual.length).toBe(3);
+    actual.forEach((line, i) => {
+      expect(line.x).toBeCloseTo(expected[i].x, 2);
+      // the advanced API flips the y axis
+      expect(height - line.y).toBeCloseTo(expected[i].y, 2);
+    });
+  });
+
   it("should render different font faces", () => {
     const doc = jsPDF({ floatPrecision: 2 });
 
