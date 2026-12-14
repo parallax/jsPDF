@@ -3855,6 +3855,8 @@ function jsPDF(options) {
     flags = Object.assign({ autoencode: true, noBOM: true }, options.flags);
 
     var wordSpacingPerLine = [];
+    // distance by which the alignment moves the start of the first line
+    let alignOffset = 0;
     var findWidth = function(v) {
       return (
         (scope.getStringUnitWidth(v, {
@@ -3881,7 +3883,8 @@ function jsPDF(options) {
       if (align === "right") {
         //The passed in x coordinate defines the
         //rightmost point of the text.
-        x -= lineWidths[0];
+        alignOffset = lineWidths[0];
+        x -= alignOffset;
         text = [];
         len = da.length;
         for (var i = 0; i < len; i++) {
@@ -3898,7 +3901,8 @@ function jsPDF(options) {
       } else if (align === "center") {
         //The passed in x coordinate defines
         //the center point.
-        x -= lineWidths[0] / 2;
+        alignOffset = lineWidths[0] / 2;
+        x -= alignOffset;
         text = [];
         len = da.length;
         for (var j = 0; j < len; j++) {
@@ -4042,9 +4046,14 @@ function jsPDF(options) {
         // but when the user supplies an arbitrary transformation matrix, the x and y offsets should be applied
         // in the coordinate system established by this matrix
         if (typeof options.angle === "number") {
+          // Rotate around the anchor and not around the start of the aligned text
+          const offset = scale(alignOffset);
           parmTransformationMatrix = matrixMult(
-            parmTransformationMatrix,
-            new Matrix(1, 0, 0, 1, parmPosX, parmPosY)
+            matrixMult(
+              new Matrix(1, 0, 0, 1, -offset, 0),
+              parmTransformationMatrix
+            ),
+            new Matrix(1, 0, 0, 1, parmPosX + offset, parmPosY)
           );
         } else {
           parmTransformationMatrix = matrixMult(
@@ -4100,11 +4109,9 @@ function jsPDF(options) {
       } else if (variant === STRING) {
         text.push(wordSpacing + content);
       } else if (variant === ARRAY) {
-        text.push(
-          wordSpacing +
-            generatePosition(posX, posY, transformationMatrix) +
-            content
-        );
+        // The position is relative to the previous line, so the transformation
+        // matrix set by the first line still applies.
+        text.push(wordSpacing + generatePosition(posX, posY) + content);
       }
     }
 
