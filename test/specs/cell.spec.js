@@ -2,6 +2,17 @@
 
 describe("Module: Cell", () => {
   beforeAll(loadGlobals);
+  it("wraps text at the font size passed to getTextDimensions", () => {
+    const doc = new jsPDF("p", "pt", "a4");
+    const text = "Octocat loves jsPDF";
+    const options = { fontSize: 8, maxWidth: 100 };
+    const expected = doc.getTextDimensions(text, { fontSize: 8 });
+
+    expect(doc.getTextDimensions(text, options)).toEqual(expected);
+    expect(doc.getTextDimensions([text], options)).toEqual(expected);
+    expect(doc.getFontSize()).toEqual(16);
+  });
+
   it("getTextDimensions", () => {
     var doc = new jsPDF("p", "pt", "a4");
     expect(
