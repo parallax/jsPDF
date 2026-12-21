@@ -1,4 +1,4 @@
-/* global describe, it, expect, jsPDF */
+/* global jsPDF */
 describe("Module: ArabicParser", function() {
   beforeAll(loadGlobals);
   it("isArabicLetter", function() {
@@ -95,6 +95,39 @@ describe("Module: ArabicParser", function() {
     expect(jsPDF.API.__arabicParser__.isArabicDiacritic("ف")).toEqual(false);
     expect(jsPDF.API.__arabicParser__.isArabicDiacritic("ٌ")).toEqual(true);
     expect(jsPDF.API.__arabicParser__.isArabicDiacritic("a")).toEqual(false);
+  });
+
+  it("breaks joining on both sides of Arabic punctuation and digits", function() {
+    for (const boundary of ["،", "؛", "؟", "١", "۲", "٫", "٪"]) {
+      expect(jsPDF.API.processArabic("ب" + boundary + "ب")).toEqual(
+        "\ufe8f" + boundary + "\ufe8f"
+      );
+    }
+    expect(jsPDF.API.processArabic("بب؟")).toEqual("\ufe91\ufe90؟");
+    expect(jsPDF.API.processArabic("بءب")).toEqual("\ufe8f\ufe80\ufe8f");
+  });
+
+  it("preserves vowel marks without joining to them", function() {
+    expect(jsPDF.API.processArabic("بَ")).toEqual("\ufe8f\u064e");
+    expect(jsPDF.API.processArabic("دَب")).toEqual("\ufea9\u064e\ufe8f");
+    expect(jsPDF.API.processArabic("بِبْب")).toEqual(
+      "\ufe91\u0650\ufe92\u0652\ufe90"
+    );
+    expect(jsPDF.API.processArabic("بَّ،ب")).toEqual(
+      "\ufe8f\u064e\u0651،\ufe8f"
+    );
+  });
+
+  it("honors tatweel, joiner and non-joiner between letters", function() {
+    expect(jsPDF.API.processArabic("ببـب")).toEqual("\ufe91\ufe92ـ\ufe90");
+    expect(jsPDF.API.processArabic("ب\u200dب")).toEqual("\ufe91\u200d\ufe90");
+    expect(jsPDF.API.processArabic("ب\u200cب")).toEqual("\ufe8f\u200c\ufe8f");
+  });
+
+  it("keeps literal backslashes and whitespace intact", function() {
+    expect(jsPDF.API.processArabic("ب\\s+\t  ب")).toEqual(
+      "\ufe8f\\s+\t  \ufe8f"
+    );
   });
 
   it("feh", function() {
