@@ -165,23 +165,19 @@ import { jsPDF } from "../jspdf.js";
     );
   });
 
-  var isArabicEndLetter = (jsPDFAPI.__arabicParser__.isArabicEndLetter = function(
-    letter
-  ) {
+  jsPDFAPI.__arabicParser__.isArabicEndLetter = function(letter) {
     return (
       isArabicLetter(letter) &&
       isInArabicSubstitutionA(letter) &&
       arabicSubstitionA[letter.charCodeAt(0)].length <= 2
     );
-  });
+  };
 
-  var isArabicAlfLetter = (jsPDFAPI.__arabicParser__.isArabicAlfLetter = function(
-    letter
-  ) {
+  jsPDFAPI.__arabicParser__.isArabicAlfLetter = function(letter) {
     return (
       isArabicLetter(letter) && alfletter.indexOf(letter.charCodeAt(0)) >= 0
     );
-  });
+  };
 
   jsPDFAPI.__arabicParser__.arabicLetterHasIsolatedForm = function(letter) {
     return (
@@ -261,43 +257,31 @@ import { jsPDF } from "../jspdf.js";
     );
   };
 
+  // Unicode 17 DerivedJoiningType.txt, Arabic blocks and U+200D.
+  // Dual-joining and join-causing characters connect on either side.
+  const joinsBoth = /[\u0620\u0626\u0628\u062a-\u062e\u0633-\u0647\u0649-\u064a\u066e-\u066f\u0678-\u0687\u069a-\u06bf\u06c1-\u06c2\u06cc\u06ce\u06d0-\u06d1\u06fa-\u06fc\u06ff\u0750-\u0758\u075c-\u076a\u076d-\u0770\u0772\u0775-\u0777\u077a-\u077f\u0883-\u0886\u0889-\u088d\u088f\u08a0-\u08a9\u08af-\u08b0\u08b3-\u08b8\u08ba-\u08c8\u200d]/;
+  const joinsRight = /[\u0622-\u0625\u0627\u0629\u062f-\u0632\u0648\u0671-\u0673\u0675-\u0677\u0688-\u0699\u06c0\u06c3-\u06cb\u06cd\u06cf\u06d2-\u06d3\u06d5\u06ee-\u06ef\u0759-\u075b\u076b-\u076c\u0771\u0773-\u0774\u0778-\u0779\u0870-\u0882\u088e\u08aa-\u08ac\u08ae\u08b1-\u08b2\u08b9]/;
+  const transparent = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e4\u06e7-\u06e8\u06ea-\u06ed\u0897-\u089f\u08ca-\u08e1\u08e3-\u08ff\u061c]/;
+
   var getCorrectForm = (jsPDFAPI.__arabicParser__.getCorrectForm = function(
     currentChar,
     beforeChar,
     nextChar
   ) {
-    if (!isArabicLetter(currentChar)) {
-      return -1;
-    }
-
-    if (isInArabicSubstitutionA(currentChar) === false) {
+    if (!isArabicLetter(currentChar) || !isInArabicSubstitutionA(currentChar)) {
       return noChangeInForm;
     }
-    if (
-      !arabicLetterHasFinalForm(currentChar) ||
-      (!isArabicLetter(beforeChar) && !isArabicLetter(nextChar)) ||
-      (!isArabicLetter(nextChar) && isArabicEndLetter(beforeChar)) ||
-      (isArabicEndLetter(currentChar) && !isArabicLetter(beforeChar)) ||
-      (isArabicEndLetter(currentChar) && isArabicAlfLetter(beforeChar)) ||
-      (isArabicEndLetter(currentChar) && isArabicEndLetter(beforeChar))
-    ) {
-      return isolatedForm;
-    }
 
-    if (
+    const joinsPrevious =
+      arabicLetterHasFinalForm(currentChar) && joinsBoth.test(beforeChar);
+    const joinsNext =
       arabicLetterHasMedialForm(currentChar) &&
-      isArabicLetter(beforeChar) &&
-      !isArabicEndLetter(beforeChar) &&
-      isArabicLetter(nextChar) &&
-      arabicLetterHasFinalForm(nextChar)
-    ) {
-      return medialForm;
-    }
+      (joinsBoth.test(nextChar) || joinsRight.test(nextChar));
 
-    if (isArabicEndLetter(currentChar) || !isArabicLetter(nextChar)) {
-      return finalForm;
+    if (joinsPrevious) {
+      return joinsNext ? medialForm : finalForm;
     }
-    return initialForm;
+    return joinsNext ? initialForm : isolatedForm;
   });
 
   /**
@@ -308,42 +292,32 @@ import { jsPDF } from "../jspdf.js";
    */
   var parseArabic = function(text) {
     text = text || "";
+    let result = "";
+    let previous;
 
-    var result = "";
-    var i = 0;
-    var j = 0;
-    var position = 0;
-    var currentLetter = "";
-    var prevLetter = "";
-    var nextLetter = "";
-
-    var words = text.split("\\s+");
-    var newWords = [];
-    for (i = 0; i < words.length; i += 1) {
-      newWords.push("");
-      for (j = 0; j < words[i].length; j += 1) {
-        currentLetter = words[i][j];
-        prevLetter = words[i][j - 1];
-        nextLetter = words[i][j + 1];
-        if (isArabicLetter(currentLetter)) {
-          position = getCorrectForm(currentLetter, prevLetter, nextLetter);
-          if (position !== -1) {
-            newWords[i] += String.fromCharCode(
-              arabicSubstitionA[currentLetter.charCodeAt(0)][position]
-            );
-          } else {
-            newWords[i] += currentLetter;
-          }
-        } else {
-          newWords[i] += currentLetter;
-        }
+    for (let i = 0; i < text.length; i++) {
+      const current = text[i];
+      if (transparent.test(current)) {
+        result += current;
+        continue;
       }
 
-      newWords[i] = resolveLigatures(newWords[i]);
+      if (isInArabicSubstitutionA(current)) {
+        // Keep marks in the output, but skip them when finding a neighbor.
+        let next = i + 1;
+        while (next < text.length && transparent.test(text[next])) {
+          next++;
+        }
+        const form = getCorrectForm(current, previous, text[next]);
+        result += String.fromCharCode(
+          arabicSubstitionA[current.charCodeAt(0)][form]
+        );
+      } else {
+        result += current;
+      }
+      previous = current;
     }
-    result = newWords.join(" ");
-
-    return result;
+    return resolveLigatures(result);
   };
 
   var processArabic = (jsPDFAPI.__arabicParser__.processArabic = jsPDFAPI.processArabic = function() {
