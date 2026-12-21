@@ -2318,6 +2318,7 @@ import {
 
       var min = pages[0];
       var max = pages[pages.length - 1];
+      var movedToNextPage = false;
       for (var i = min; i < max + 1; i++) {
         this.pdf.setPage(i);
 
@@ -2362,6 +2363,21 @@ import {
         }
 
         var doSlice = this.autoPaging !== "text";
+
+        if (!doSlice) {
+          if (movedToNextPage) {
+            movedToNextPage = false;
+            if (textBoundsOnPage.y < topMargin) {
+              textBoundsOnPage.y = topMargin;
+            }
+          } else if (
+            textBoundsOnPage.y < topMargin &&
+            topMargin - textBoundsOnPage.y < 1e-6 &&
+            textBoundsOnPage.h > 1e-6
+          ) {
+            textBoundsOnPage.y = topMargin;
+          }
+        }
 
         if (
           doSlice ||
@@ -2427,6 +2443,17 @@ import {
             // As a result, all other elements have their y offset increased
             this.ctx.prevPageLastElemOffset +=
               pageHeightMinusBottomMargin - textBoundsOnPage.y;
+            movedToNextPage = true;
+            if (
+              !doSlice &&
+              i === max &&
+              textBounds.h <= pageHeightMinusMargins
+            ) {
+              while (this.pdf.internal.getNumberOfPages() < i + 1) {
+                addPage.call(this);
+              }
+              max = i + 1;
+            }
           }
         }
 

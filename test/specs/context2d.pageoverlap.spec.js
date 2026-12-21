@@ -184,4 +184,34 @@ describe("Module: Context2D autoPaging", () => {
       "1. w"
     ]);
   });
+
+  it("context2d autoPaging: 'text' does not drop lines at page boundaries due to floating-point rounding", () => {
+    var doc = new jsPDF({
+      orientation: "p",
+      unit: "pt",
+      format: "a4",
+      floatPrecision: 2
+    });
+    var ctx = doc.context2d;
+    ctx.autoPaging = "text";
+    ctx.margin = [54, 0, 54, 0];
+    ctx.font = "16px Helvetica";
+
+    var lineCount = 260;
+    for (var i = 0; i < lineCount; i++) {
+      ctx.fillText("LINE_" + i + "_TEXT", 10, 20 + i * 20);
+    }
+
+    var pageTexts = doc.internal.pages.slice(1).map(function(page) {
+      return page.join("\n");
+    });
+
+    for (var j = 0; j < lineCount; j++) {
+      var token = "LINE_" + j + "_TEXT";
+      var occurrences = pageTexts.filter(function(pageText) {
+        return pageText.indexOf(token) !== -1;
+      }).length;
+      expect(occurrences).toBe(1);
+    }
+  });
 });
