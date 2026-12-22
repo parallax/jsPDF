@@ -407,8 +407,11 @@ function processIndexedPNG(decodedPng) {
     // per PNG spec, palettes always use 8 bits per component
     alphaBytes = new Uint8Array(totalPixels);
     const dataView = new DataView(data.buffer);
+    // each row is padded to a whole number of bytes
+    const samplesPerRow = (Math.ceil((width * depth) / 8) * 8) / depth;
     for (let p = 0; p < totalPixels; p++) {
-      const paletteIndex = readSample(dataView, p, depth);
+      const sampleIndex = Math.floor(p / width) * samplesPerRow + (p % width);
+      const paletteIndex = readSample(dataView, sampleIndex, depth);
       const [, , , alpha] = decodedPalette[paletteIndex];
       alphaBytes[p] = alpha;
     }
