@@ -432,7 +432,12 @@ function processIndexedPNG(decodedPng) {
  * Splits color and alpha values into separate buffers
  */
 function processAlphaPNG(decodedPng) {
-  const { data, width, height, channels, depth } = decodedPng;
+  const { width, height, channels, depth } = decodedPng;
+  // readSample expects MSB-first samples
+  const data =
+    decodedPng.data instanceof Uint16Array
+      ? convertUint16ArrayToUint8Array(decodedPng.data)
+      : decodedPng.data;
 
   const colorSpace = channels === 2 ? "DeviceGray" : "DeviceRGB";
   const colorsPerPixel = channels - 1;
