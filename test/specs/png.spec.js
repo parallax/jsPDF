@@ -456,4 +456,46 @@ describe("Module: PNGSupport", () => {
     it("4channels-indexed-8bit_MEDIUM", () =>
       runTest("4channels-indexed-8bit.png", "MEDIUM"));
   });
+
+  describe("16-bit PNGs with an alpha channel", () => {
+    beforeAll(loadGlobals);
+
+    // Returns the image streams (soft mask and colors) as hex strings.
+    function getImageStreams(pngData) {
+      const doc = new jsPDF({ filters: ["ASCIIHexEncode"] });
+      doc.addImage(pngData, "PNG", 0, 0, 10, 10, undefined, "NONE");
+      const streams = {};
+      doc
+        .output()
+        .split("endobj")
+        .filter(object => object.includes("/Subtype /Image"))
+        .forEach(object => {
+          const name = object.includes("/SMask") ? "colors" : "softMask";
+          streams[name] = object
+            .match(/stream\r?\n([0-9a-f]+)>/i)[1]
+            .toLowerCase();
+        });
+      return streams;
+    }
+
+    it("should keep the byte order of RGBA samples", () => {
+      // one pixel: red 0x1234, green 0x5678, blue 0x9abc, alpha 0xdef0
+      const rgba =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAYAAABPhRjKAAAAEUlEQVR42mMQMgmrmLXn3gcADakEOS7vVqQAAAAASUVORK5CYII=";
+      expect(getImageStreams(rgba)).toEqual({
+        colors: "123456789abc",
+        softMask: "def0"
+      });
+    });
+
+    it("should keep the byte order of grayscale and alpha samples", () => {
+      // one pixel: gray 0x1234, alpha 0xdef0
+      const grayscaleAlpha =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAQAAADljNBBAAAADUlEQVR42mMQMrn3AQADlQIV727s+QAAAABJRU5ErkJggg==";
+      expect(getImageStreams(grayscaleAlpha)).toEqual({
+        colors: "1234",
+        softMask: "def0"
+      });
+    });
+  });
 });
