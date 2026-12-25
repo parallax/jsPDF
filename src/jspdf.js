@@ -258,6 +258,10 @@ function jsPDF(options) {
 
   API.__private__.PubSub = PubSub;
 
+  API.__private__.markFontAsUsed = function(fontKey) {
+    usedFonts[fontKey] = true;
+  };
+
   var pdfVersion = "1.3";
   var getPdfVersion = (API.__private__.getPdfVersion = function() {
     return pdfVersion;

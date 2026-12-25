@@ -1116,6 +1116,85 @@ describe("Module: Acroform Integration Test", function() {
     expect(jsPDF.API.AcroFormRadioButton);
     expect(jsPDF.API.AcroFormTextField);
   });
+  it("should emit DA on TextField and PasswordField and DR on AcroForm", function() {
+    var doc = new jsPDF({
+      orientation: "p",
+      unit: "pt",
+      format: "a4",
+      floatPrecision: 2
+    });
+
+    var emptyField = new TextField();
+    emptyField.fieldName = "EmptyField";
+    emptyField.Rect = [20, 20, 200, 40];
+    emptyField.fontName = "times";
+    emptyField.fontStyle = "bold";
+    emptyField.fontSize = 20;
+    emptyField.color = "#ff0000";
+    doc.addField(emptyField);
+
+    var filledField = new TextField();
+    filledField.fieldName = "FilledField";
+    filledField.Rect = [20, 80, 200, 40];
+    filledField.fontName = "courier";
+    filledField.fontSize = 14;
+    filledField.value = "Initial value";
+    doc.addField(filledField);
+
+    var passwordField = new PasswordField();
+    passwordField.fieldName = "SecretField";
+    passwordField.Rect = [20, 140, 200, 30];
+    passwordField.fontName = "courier";
+    passwordField.fontSize = 12;
+    doc.addField(passwordField);
+
+    var output = doc.output();
+
+    // AcroForm dictionary must expose /DR referencing the document resources (2 0 R)
+    expect(output).toMatch(/\/Fields \[[^\]]+\]\n\/DR 2 0 R/);
+    // TextField and PasswordField must emit /DA with font key, size, and color
+    expect(output).toContain("/T (EmptyField)\n/DA (/F10 20 Tf 1. 0. 0. rg)");
+    expect(output).toContain("/T (FilledField)\n/DA (/F5 14 Tf 0. g)");
+    expect(output).toContain("/T (SecretField)\n/DA (/F5 12 Tf 0. g)");
+  });
+
+  it("should embed AcroForm field fonts when putOnlyUsedFonts is enabled", function() {
+    var doc = new jsPDF({
+      orientation: "p",
+      unit: "pt",
+      format: "a4",
+      putOnlyUsedFonts: true,
+      floatPrecision: 2
+    });
+
+    var textField = new TextField();
+    textField.fieldName = "CourierText";
+    textField.Rect = [20, 20, 200, 30];
+    textField.fontName = "courier";
+    textField.fontSize = 14;
+    textField.value = "Hello";
+    doc.addField(textField);
+
+    var comboBox = new ComboBox();
+    comboBox.fieldName = "TimesCombo";
+    comboBox.Rect = [20, 60, 200, 30];
+    comboBox.fontName = "times";
+    comboBox.fontStyle = "italic";
+    comboBox.fontSize = 12;
+    comboBox.setOptions(["One", "Two"]);
+    comboBox.value = "One";
+    doc.addField(comboBox);
+
+    var output = doc.output();
+
+    expect(output).toContain("/BaseFont /Courier");
+    expect(output).toContain("/BaseFont /Times-Italic");
+    expect(output).toMatch(/\/Font <<[\s\S]*\/F5 \d+ 0 R[\s\S]*\/F11 \d+ 0 R/);
+    expect(output).toMatch(/\/Fields \[[^\]]+\]\n\/DR 2 0 R/);
+    expect(output).toContain("/T (CourierText)\n/DA (/F5 14 Tf 0. g)");
+    expect(output).toContain("/T (TimesCombo)\n/DA (/F11 12 Tf 0. g)");
+  });
+
   describe("Security: PDF Injection Prevention", function() {
     it("should escape malicious characters in ChoiceField options", function() {
       const doc = new jsPDF();
