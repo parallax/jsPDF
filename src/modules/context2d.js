@@ -301,6 +301,31 @@ import {
     });
 
     /**
+     * The number of graphics states that save() has opened and restore() has not closed yet.
+     *
+     * @name savedStates
+     * @type {number}
+     * @default 0
+     * @private
+     * @ignore
+     */
+    let _savedStates = 0;
+    Object.defineProperty(this, "savedStates", {
+      get: () => _savedStates,
+      set: value => {
+        _savedStates = value;
+      }
+    });
+
+    // restore() closes the saved graphics states on every page, so a page
+    // that is added while some are open has to open them too.
+    _pdf.internal.events.subscribe("addPage", () => {
+      for (let i = 0; i < _savedStates; i++) {
+        _pdf.internal.out("q");
+      }
+    });
+
+    /**
      * Sets or returns the color, gradient, or pattern used to fill the drawing
      *
      * @name fillStyle
@@ -1168,6 +1193,7 @@ import {
       this.pdf.internal.out("q");
     }
     this.pdf.setPage(tmpPageNumber);
+    this.savedStates += 1;
 
     if (doStackPush) {
       this.ctx.fontSize = this.pdf.internal.getFontSize();
@@ -1191,6 +1217,7 @@ import {
       this.pdf.internal.out("Q");
     }
     this.pdf.setPage(tmpPageNumber);
+    this.savedStates = Math.max(0, this.savedStates - 1);
 
     if (doStackPop && this.ctxStack.length !== 0) {
       this.ctx = this.ctxStack.pop();
