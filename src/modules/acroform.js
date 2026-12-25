@@ -182,6 +182,20 @@ var calculateCoordinates = (jsPDFAPI.__acroform__.calculateCoordinates = functio
   ];
 });
 
+var getFieldFontKey = function(formObject) {
+  var fontKey = formObject.scope.internal.getFont(
+    formObject.fontName,
+    formObject.fontStyle
+  ).id;
+  if (
+    formObject.scope.__private__ &&
+    formObject.scope.__private__.markFontAsUsed
+  ) {
+    formObject.scope.__private__.markFontAsUsed(fontKey);
+  }
+  return fontKey;
+};
+
 var calculateAppearanceStream = function(formObject) {
   if (formObject.appearanceStreamContent) {
     return formObject.appearanceStreamContent;
@@ -196,10 +210,7 @@ var calculateAppearanceStream = function(formObject) {
   var stream = [];
   var text = formObject._V || formObject.DV;
   var calcRes = calculateX(formObject, text);
-  var fontKey = formObject.scope.internal.getFont(
-    formObject.fontName,
-    formObject.fontStyle
-  ).id;
+  var fontKey = getFieldFontKey(formObject);
 
   //PDF 32000-1:2008, page 444
   stream.push("/Tx BMC");
@@ -584,9 +595,11 @@ var createFieldCallback = function(fieldArray, scope) {
       // Start Writing the Object
       scope.internal.newObjectDeferredBegin(fieldObject.objId, true);
 
-      fieldObject.DA = AcroFormAppearance.createDefaultAppearanceStream(
-        fieldObject
-      );
+      if (!(fieldObject instanceof AcroFormChildClass)) {
+        fieldObject.DA = AcroFormAppearance.createDefaultAppearanceStream(
+          fieldObject
+        );
+      }
 
       if (
         typeof fieldObject === "object" &&
@@ -983,6 +996,13 @@ var AcroFormDictionary = function() {
     }
   });
 
+  // Default Resources
+  Object.defineProperty(this, "DR", {
+    value: "2 0 R",
+    configurable: false,
+    writable: true
+  });
+
   // Default Appearance
   var _DA;
   Object.defineProperty(this, "DA", {
@@ -1350,11 +1370,7 @@ var AcroFormField = function() {
     enumerable: true,
     configurable: false,
     get: function() {
-      if (
-        !_DA ||
-        this instanceof AcroFormChildClass ||
-        this instanceof AcroFormTextField
-      ) {
+      if (!_DA || this instanceof AcroFormChildClass) {
         return undefined;
       }
       return toPdfString(_DA, this.objId, this.scope);
@@ -2620,10 +2636,7 @@ var AcroFormAppearance = {
       var xobj = createFormXObject(formObject);
       xobj.scope = formObject.scope;
       var stream = [];
-      var fontKey = formObject.scope.internal.getFont(
-        formObject.fontName,
-        formObject.fontStyle
-      ).id;
+      var fontKey = getFieldFontKey(formObject);
       var encodedColor = formObject.scope.__private__.encodeColorString(
         formObject.color
       );
@@ -2655,10 +2668,7 @@ var AcroFormAppearance = {
     YesNormal: function(formObject) {
       var xobj = createFormXObject(formObject);
       xobj.scope = formObject.scope;
-      var fontKey = formObject.scope.internal.getFont(
-        formObject.fontName,
-        formObject.fontStyle
-      ).id;
+      var fontKey = getFieldFontKey(formObject);
       var encodedColor = formObject.scope.__private__.encodeColorString(
         formObject.color
       );
@@ -3064,10 +3074,7 @@ var AcroFormAppearance = {
   createDefaultAppearanceStream: function(formObject) {
     // Set Helvetica to Standard Font (size: auto)
     // Color: Black
-    var fontKey = formObject.scope.internal.getFont(
-      formObject.fontName,
-      formObject.fontStyle
-    ).id;
+    var fontKey = getFieldFontKey(formObject);
     var encodedColor = formObject.scope.__private__.encodeColorString(
       formObject.color
     );
