@@ -35,6 +35,7 @@ import {
     this.isFillTransparent = ctx.isFillTransparent || false;
     this.fillOpacity = ctx.fillOpacity || 1;
     this.font = ctx.font || "10px sans-serif";
+    this.resolvedFont = ctx.resolvedFont;
     this.textBaseline = ctx.textBaseline || "alphabetic";
     this.textAlign = ctx.textAlign || "left";
     this.lineWidth = ctx.lineWidth || 1;
@@ -548,7 +549,6 @@ import {
         return this.ctx.font;
       },
       set: function(value) {
-        this.ctx.font = value;
         var rx, matches;
 
         //source: https://stackoverflow.com/a/10136041
@@ -580,6 +580,7 @@ import {
           );
         }
 
+        this.ctx.font = value;
         this.pdf.setFontSize(fontSize);
         var parts = parseFontFamily(fontFamily);
 
@@ -597,6 +598,11 @@ import {
 
           var font = resolveFontFace(fontFaceMap, rules);
           this.pdf.setFont(font.ref.name, font.ref.style);
+          this.ctx.resolvedFont = {
+            name: font.ref.name,
+            style: font.ref.style,
+            fontSize
+          };
           return;
         }
 
@@ -673,6 +679,7 @@ import {
         }
         jsPdfFontName = jsPdfFontName === "" ? "Times" : jsPdfFontName;
         this.pdf.setFont(jsPdfFontName, style);
+        this.ctx.resolvedFont = { name: jsPdfFontName, style, fontSize };
       }
     });
 
@@ -1170,7 +1177,6 @@ import {
     this.pdf.setPage(tmpPageNumber);
 
     if (doStackPush) {
-      this.ctx.fontSize = this.pdf.internal.getFontSize();
       var ctx = new ContextLayer(this.ctx);
       this.ctxStack.push(this.ctx);
       this.ctx = ctx;
@@ -1196,7 +1202,7 @@ import {
       this.ctx = this.ctxStack.pop();
       this.fillStyle = this.ctx.fillStyle;
       this.strokeStyle = this.ctx.strokeStyle;
-      this.font = this.ctx.font;
+      applyContextFont.call(this);
       this.lineCap = this.ctx.lineCap;
       this.lineWidth = this.ctx.lineWidth;
       this.lineJoin = this.ctx.lineJoin;
@@ -1408,9 +1414,16 @@ import {
     var pdf = this.pdf;
     var k = this.pdf.internal.scaleFactor;
 
-    var fontSize = pdf.internal.getFontSize();
+    if (!this.ctx.resolvedFont) {
+      const previous = pdf.getFont();
+      const size = pdf.getFontSize();
+      this.font = this.ctx.font;
+      pdf.setFont(previous.fontName, previous.fontStyle).setFontSize(size);
+    }
+    const { name, style, fontSize } = this.ctx.resolvedFont;
+    const font = pdf.getFont(name, style);
     var txtWidth =
-      (pdf.getStringUnitWidth(text) * fontSize) / pdf.internal.scaleFactor;
+      (pdf.getStringUnitWidth(text, { font, fontSize }) * fontSize) / k;
     txtWidth *= Math.round(((k * 96) / 72) * 10000) / 10000;
 
     var TextMetrics = function(options) {
@@ -1824,14 +1837,13 @@ import {
   var addPage = function() {
     var fillStyle = this.fillStyle;
     var strokeStyle = this.strokeStyle;
-    var font = this.font;
     var lineCap = this.lineCap;
     var lineWidth = this.lineWidth;
     var lineJoin = this.lineJoin;
     this.pdf.addPage();
     this.fillStyle = fillStyle;
     this.strokeStyle = strokeStyle;
-    this.font = font;
+    applyContextFont.call(this);
     this.lineCap = lineCap;
     this.lineWidth = lineWidth;
     this.lineJoin = lineJoin;
@@ -2267,7 +2279,19 @@ import {
     );
   };
 
+  // Resolve the default lazily so creating a document leaves its PDF font alone.
+  // Keep the resolved size: parsing a relative size again would scale it twice.
+  const applyContextFont = function() {
+    if (!this.ctx.resolvedFont) {
+      this.font = this.ctx.font;
+      return;
+    }
+    const { name, style, fontSize } = this.ctx.resolvedFont;
+    this.pdf.setFont(name, style).setFontSize(fontSize);
+  };
+
   var putText = function(options) {
+    applyContextFont.call(this);
     var textAlign;
     switch (options.align) {
       case "right":

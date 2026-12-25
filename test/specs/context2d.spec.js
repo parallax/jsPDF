@@ -89,6 +89,45 @@ describe("Context2D: standard tests", () => {
     comparePdf(doc.output(), "paths.pdf", "context2d");
   });
 
+  it("uses the canvas default font on the first text draw", () => {
+    const doc = new jsPDF({ unit: "pt" });
+    const ctx = doc.context2d;
+    expect(doc.getFontSize()).toBe(16);
+    ctx.strokeText("first", 10, 20);
+    ctx.font = ctx.font;
+    ctx.strokeText("second", 10, 40);
+    expect(doc.internal.pages[1].join("\n").match(/\/F1 10 Tf/g).length).toBe(
+      2
+    );
+  });
+
+  it("measures with the default canvas font without changing the PDF font", () => {
+    const doc = new jsPDF({ unit: "pt" });
+    const ctx = doc.context2d;
+    doc.setFont("courier", "bold").setFontSize(24);
+    const width = ctx.measureText("Sample").width;
+    expect(doc.getFont().fontName).toBe("courier");
+    expect(doc.getFontSize()).toBe(24);
+    ctx.font = ctx.font;
+    expect(ctx.measureText("Sample").width).toBe(width);
+  });
+
+  it("keeps the resolved canvas font across native PDF changes and pages", () => {
+    const doc = new jsPDF({ unit: "pt" });
+    const ctx = doc.context2d;
+    ctx.font = "2em courier";
+    const width = ctx.measureText("text").width;
+    ctx.save();
+    ctx.font = "12px serif";
+    ctx.restore();
+    expect(ctx.measureText("text").width).toBe(width);
+    doc.addPage();
+    doc.setFont("times", "italic").setFontSize(12);
+    expect(ctx.measureText("text").width).toBe(width);
+    ctx.fillText("text", 10, 20);
+    expect(doc.internal.pages[2].join("\n")).toContain("/F5 32 Tf");
+  });
+
   it("context2d: fonts", () => {
     var doc = new jsPDF({
       orientation: "p",
