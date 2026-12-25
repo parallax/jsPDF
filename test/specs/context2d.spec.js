@@ -717,6 +717,52 @@ describe("Context2D: standard tests", () => {
     comparePdf(doc.output(), "autoPaging10Pages.pdf", "context2d");
   });
 
+  describe("save() and restore()", () => {
+    const graphicsStatesOf = (doc, page) =>
+      doc.internal.pages[page]
+        .filter(operator => operator === "q" || operator === "Q")
+        .join(" ");
+
+    it("are balanced on pages added in between", () => {
+      const doc = new jsPDF();
+      const ctx = doc.context2d;
+      ctx.save();
+      doc.addPage();
+      ctx.save();
+      doc.addPage();
+      ctx.restore();
+      ctx.restore();
+
+      expect(graphicsStatesOf(doc, 1)).toEqual("q q Q Q");
+      expect(graphicsStatesOf(doc, 2)).toEqual("q q Q Q");
+      expect(graphicsStatesOf(doc, 3)).toEqual("q q Q Q");
+    });
+
+    it("leave a page alone that is added after them", () => {
+      const doc = new jsPDF();
+      const ctx = doc.context2d;
+      ctx.save();
+      ctx.restore();
+      doc.addPage();
+
+      expect(graphicsStatesOf(doc, 1)).toEqual("q Q");
+      expect(graphicsStatesOf(doc, 2)).toEqual("");
+    });
+
+    it("are balanced on pages added by autoPaging", () => {
+      const doc = new jsPDF({ format: [100, 100], floatPrecision: 2 });
+      const ctx = doc.context2d;
+      ctx.autoPaging = true;
+      ctx.save();
+      ctx.fillRect(0, 250, 20, 100); // rectangle starting from page 3 going to page 4
+      ctx.restore();
+
+      [1, 2, 3, 4].forEach(page =>
+        expect(graphicsStatesOf(doc, page)).toEqual("q Q")
+      );
+    });
+  });
+
   it("lineWidth should be nonnegative", () => {
     var doc = new jsPDF({
       orientation: "p",
