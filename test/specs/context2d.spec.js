@@ -428,6 +428,24 @@ describe("Context2D: standard tests", () => {
     comparePdf(doc.output(), "arc.pdf", "context2d");
   });
 
+  it("clips two circular subpaths together", () => {
+    const doc = new jsPDF();
+    const ctx = doc.context2d;
+    const output = [];
+    doc.__private__.setCustomOutputDestination(output);
+
+    ctx.beginPath();
+    ctx.arc(30, 30, 10, 0, 2 * Math.PI);
+    ctx.closePath();
+    ctx.moveTo(80, 30);
+    ctx.arc(70, 30, 10, 0, 2 * Math.PI);
+    ctx.closePath();
+    ctx.clip();
+
+    const operators = output.filter(op => ["h", "W", "n"].includes(op));
+    expect(operators).toEqual(["h", "h", "W", "n"]);
+  });
+
   it("context2d: fillRect and strokeRect", () => {
     var doc = new jsPDF({
       orientation: "p",
