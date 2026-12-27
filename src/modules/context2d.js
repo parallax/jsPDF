@@ -2105,8 +2105,6 @@ import {
               arc.startAngle,
               arc.endAngle,
               arc.counterclockwise,
-              undefined,
-              isClip,
               !began
             );
           } else {
@@ -2196,20 +2194,9 @@ import {
    * @param a1 start angle
    * @param a2 end angle
    * @param counterclockwise
-   * @param style
-   * @param isClip
+   * @param includeMove
    */
-  var drawArc = function(
-    x,
-    y,
-    r,
-    a1,
-    a2,
-    counterclockwise,
-    style,
-    isClip,
-    includeMove
-  ) {
+  var drawArc = function(x, y, r, a1, a2, counterclockwise, includeMove) {
     // http://hansmuller-flex.blogspot.com/2011/10/more-about-approximating-circular-arcs.html
     var curves = createArc.call(this, r, a1, a2, counterclockwise);
 
@@ -2233,12 +2220,6 @@ import {
         curve.x4,
         curve.y4
       );
-    }
-
-    if (!isClip) {
-      putStyle.call(this, style);
-    } else {
-      doClip.call(this);
     }
   };
 
