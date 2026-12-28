@@ -658,6 +658,50 @@ describe("Module: Acroform Unit Test", function() {
     expect(field.textAlign).toEqual("center");
   });
 
+  it("writes an unchecked checkbox with matching value and appearance", () => {
+    const doc = new jsPDF();
+    const field = new CheckBox();
+    field.fieldName = "CheckBox1";
+    field.Rect = [50, 118, 10, 10];
+    field.appearanceState = "Off";
+    doc.addField(field);
+
+    expect(field.value).toEqual("Off");
+    const output = doc.output();
+    expect(output).toContain("/V /Off");
+    expect(output).toContain("/AS /Off");
+  });
+
+  it("keeps checkbox state in sync when toggling either property", () => {
+    const field = new CheckBox();
+    field.value = "Off";
+    expect(field.appearanceState).toEqual("Off");
+    field.appearanceState = "On";
+    expect(field.value).toEqual("On");
+    field.appearanceState = "Off";
+    field.value = "On";
+    expect(field.appearanceState).toEqual("On");
+  });
+
+  it("leaves custom checkbox names and radio button values independent", () => {
+    const field = new CheckBox();
+    field.value = "Approved";
+    field.appearanceState = "Off";
+    expect(field.value).toEqual("Approved");
+    field.appearanceState = "Chosen";
+    field.value = "On";
+    expect(field.appearanceState).toEqual("Chosen");
+
+    // Switching both properties back to built-in states restores syncing.
+    field.appearanceState = "Off";
+    expect(field.value).toEqual("Off");
+
+    const radio = new RadioButton();
+    radio.value = "Choice";
+    radio.appearanceState = "Off";
+    expect(radio.value).toEqual("Choice");
+  });
+
   it("AcroFormField fontName, fontStyle", function() {
     var field = new TextField();
 

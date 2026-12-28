@@ -1480,6 +1480,9 @@ var AcroFormField = function() {
       value = value.toString();
       if (this instanceof AcroFormButton === true) {
         _V = "/" + pdfEscapeName(value);
+        if (canSyncCheckBox(this)) {
+          this.AS = _V;
+        }
       } else {
         _V = value;
       }
@@ -2165,6 +2168,9 @@ var AcroFormButton = function() {
     },
     set: function(value) {
       _AS = "/" + pdfEscapeName(value);
+      if (canSyncCheckBox(this)) {
+        this.V = _AS;
+      }
     }
   });
 };
@@ -2369,6 +2375,13 @@ AcroFormRadioButton.prototype.createOption = function(name) {
 
   return child;
 };
+
+// Keep /V and /AS together for the built-in checkbox states (PDF 1.3, section 7.6.3).
+const isCheckBoxState = name => name === "/On" || name === "/Off";
+const canSyncCheckBox = field =>
+  field instanceof AcroFormCheckBox &&
+  isCheckBoxState(field.V) &&
+  isCheckBoxState(field.AS);
 
 /**
  * @class AcroFormCheckBox
