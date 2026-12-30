@@ -48,6 +48,17 @@ describe("Module: split_text_to_size", () => {
     ).toEqual(392.5711111111105);
   });
 
+  it("getTextWidth matches the unkerned advance of standard font glyphs", () => {
+    const doc = new jsPDF();
+    doc.setFont("Helvetica");
+    const text = "FILE_VALIDATE_NAME";
+    const width = text
+      .split("")
+      .reduce((sum, char) => sum + doc.getTextWidth(char), 0);
+
+    expect(doc.getTextWidth(text)).toBeCloseTo(width, 10);
+  });
+
   it("getCharWidthsArray", () => {
     var doc = new jsPDF();
     doc.setFont("Courier");
