@@ -397,8 +397,10 @@ import { jsPDF } from "../jspdf.js";
    */
   jsPDFAPI.getTextWidth = function(text) {
     var fontSize = this.internal.getFontSize();
+    // Match text() alignment, which emits standard font glyphs without kerning.
     var txtWidth =
-      (this.getStringUnitWidth(text) * fontSize) / this.internal.scaleFactor;
+      (this.getStringUnitWidth(text, { doKerning: false }) * fontSize) /
+      this.internal.scaleFactor;
     return txtWidth;
   };
 
