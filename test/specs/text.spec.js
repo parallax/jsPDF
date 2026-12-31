@@ -236,6 +236,53 @@ break`
     comparePdf(doc.output(), "letter-spacing.pdf", "text");
   });
 
+  it("should wrap letter spaced text at maxWidth", () => {
+    const doc = jsPDF({ unit: "mm", floatPrecision: 3 });
+    doc.setFont("courier");
+    doc.setFontSize(12);
+
+    // Courier occupies 2.54 mm per glyph at 12 pt before character spacing.
+    doc.text("aa aa", 10, 10, { maxWidth: 20, charSpace: 2 });
+    expect(doc.output().match(/\(aa(?: aa)?\) Tj/g)).toEqual([
+      "(aa) Tj",
+      "(aa) Tj"
+    ]);
+  });
+
+  it("should justify text using the letter spaced width", () => {
+    const doc = jsPDF({ unit: "pt", floatPrecision: 2 });
+    doc.setFont("courier");
+    doc.setFontSize(10);
+    doc.text("aa aa aa", 10, 10, {
+      maxWidth: 44,
+      charSpace: 2,
+      align: "justify"
+    });
+
+    // Five characters at 6 pt plus 2 pt character spacing per character
+    // leave 4 pt of additional word spacing.
+    expect(doc.output()).toContain("\n4. Tw\n");
+  });
+
+  it("should allow zero character spacing to override stored spacing", () => {
+    const doc = jsPDF({ unit: "pt", floatPrecision: 2 });
+    doc.setFont("courier");
+    doc.setFontSize(10);
+    doc.setCharSpace(2);
+    doc.text(["aa aa"], 10, 10, { maxWidth: 35, charSpace: 0 });
+    expect(doc.output()).toContain("\n0. Tc\n");
+    expect(doc.output()).toContain("(aa aa) Tj");
+    expect(doc.getCharSpace()).toBe(2);
+  });
+
+  it("should honor negative character spacing when wrapping", () => {
+    const doc = jsPDF({ unit: "pt", floatPrecision: 2 });
+    doc.setFont("courier");
+    doc.setFontSize(10);
+    doc.text("aa aa", 10, 10, { maxWidth: 27, charSpace: -1 });
+    expect(doc.output()).toContain("(aa aa) Tj");
+  });
+
   it("should render horizontally scaled text", () => {
     const doc = jsPDF({ floatPrecision: 2 });
     doc.text("hello", 10, 10, { horizontalScale: 0.5 });

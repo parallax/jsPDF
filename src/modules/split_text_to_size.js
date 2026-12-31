@@ -49,7 +49,9 @@ import { jsPDF } from "../jspdf.js";
 
     var activeFont = options.font || this.internal.getFont();
     var fontSize = options.fontSize || this.internal.getFontSize();
-    var charSpace = options.charSpace || this.internal.getCharSpace();
+    var charSpace =
+      (options.charSpace ?? this.internal.getCharSpace()) *
+      this.internal.scaleFactor;
 
     var widths = options.widths
       ? options.widths
@@ -92,7 +94,8 @@ import { jsPDF } from "../jspdf.js";
         }
         output.push(
           (widths[char_code] || default_char_width) / widthsFractionOf +
-            kerningValue
+            kerningValue +
+            charSpace / fontSize
         );
       }
       prior_char_code = char_code;
@@ -122,7 +125,9 @@ import { jsPDF } from "../jspdf.js";
 
     var fontSize = options.fontSize || this.internal.getFontSize();
     var font = options.font || this.internal.getFont();
-    var charSpace = options.charSpace || this.internal.getCharSpace();
+    var charSpace =
+      (options.charSpace ?? this.internal.getCharSpace()) *
+      this.internal.scaleFactor;
     var result = 0;
 
     if (API.processArabic) {
@@ -339,9 +344,7 @@ import { jsPDF } from "../jspdf.js";
             };
           } else {
             return {
-              font: f.metadata,
-              fontSize: this.internal.getFontSize(),
-              charSpace: this.internal.getCharSpace()
+              font: f.metadata
             };
           }
         } else {
@@ -376,6 +379,8 @@ import { jsPDF } from "../jspdf.js";
       ? (options.textIndent * 1.0 * this.internal.scaleFactor) / fsize
       : 0;
     newOptions.lineIndent = options.lineIndent;
+    newOptions.fontSize = fsize;
+    newOptions.charSpace = options.charSpace;
 
     var i,
       l,

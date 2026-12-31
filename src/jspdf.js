@@ -3702,10 +3702,16 @@ function jsPDF(options) {
 
     if (maxWidth > 0) {
       if (typeof text === "string") {
-        text = scope.splitTextToSize(text, maxWidth);
+        text = scope.splitTextToSize(text, maxWidth, {
+          charSpace: options.charSpace
+        });
       } else if (Object.prototype.toString.call(text) === "[object Array]") {
         text = text.reduce(function(acc, textLine) {
-          return acc.concat(scope.splitTextToSize(textLine, maxWidth));
+          return acc.concat(
+            scope.splitTextToSize(textLine, maxWidth, {
+              charSpace: options.charSpace
+            })
+          );
         }, []);
       }
     }
@@ -3759,7 +3765,7 @@ function jsPDF(options) {
 
     //charSpace
 
-    charSpace = options.charSpace || activeCharSpace;
+    charSpace = options.charSpace ?? activeCharSpace;
 
     if (typeof charSpace !== "undefined") {
       xtra += hpf(scale(charSpace)) + " Tc\n";
@@ -3848,7 +3854,7 @@ function jsPDF(options) {
     var leading = activeFontSize * lineHeight;
     var pageWidth = scope.internal.pageSize.getWidth();
     var activeFont = fonts[activeFontKey];
-    charSpace = options.charSpace || activeCharSpace;
+    charSpace = options.charSpace ?? activeCharSpace;
     maxWidth = options.maxWidth || 0;
 
     var lineWidths;

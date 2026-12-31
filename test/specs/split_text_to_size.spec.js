@@ -27,6 +27,49 @@ describe("Module: split_text_to_size", () => {
     ).toEqual(69.5499999999999);
   });
 
+  it("uses stored and per-call character spacing when splitting", () => {
+    const doc = new jsPDF({ unit: "pt" });
+    doc.setFont("Courier");
+    doc.setFontSize(10);
+    expect(doc.splitTextToSize("aa aa", 35, { charSpace: 2 })).toEqual([
+      "aa",
+      "aa"
+    ]);
+    doc.setCharSpace(2);
+    expect(doc.splitTextToSize("aa aa", 35)).toEqual(["aa", "aa"]);
+    expect(doc.splitTextToSize("aa aa", 35, { charSpace: 0 })).toEqual([
+      "aa aa"
+    ]);
+    expect(doc.getStringUnitWidth("aa aa")).toBeCloseTo(4, 10);
+  });
+
+  it("converts character spacing from document units for both font types", () => {
+    const doc = new jsPDF({ unit: "mm" });
+    doc.setFont("Courier");
+    doc.setFontSize(12);
+    doc.addFileToVFS("PTSans.ttf", loadBinaryResource("reference/PTSans.ttf"));
+    doc.addFont("PTSans.ttf", "PTSans", "normal");
+
+    // A glyph advance in points must use the same unit conversion as Tc.
+    for (const font of ["Courier", "PTSans"]) {
+      doc.setFont(font);
+      const original = doc.getStringUnitWidth("abc", { charSpace: 0 });
+      const spaced = doc.getStringUnitWidth("abc", { charSpace: 2 });
+      expect(((spaced - original) * 12) / doc.internal.scaleFactor).toBeCloseTo(
+        6,
+        10
+      );
+
+      const maxWidth =
+        (doc.getStringUnitWidth("abc abc", { charSpace: 0 }) * 12) /
+          doc.internal.scaleFactor +
+        4;
+      expect(
+        doc.splitTextToSize("abc abc", maxWidth, { charSpace: 2 })
+      ).toEqual(["abc", "abc"]);
+    }
+  });
+
   it("getTextWidth", () => {
     var doc = new jsPDF();
     doc.setFont("Courier");
