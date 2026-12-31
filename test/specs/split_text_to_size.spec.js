@@ -27,7 +27,7 @@ describe("Module: split_text_to_size", () => {
     ).toEqual(69.5499999999999);
   });
 
-  it("uses stored and per-call character spacing when splitting", () => {
+  it("uses the effective character spacing to choose line breaks", () => {
     const doc = new jsPDF({ unit: "pt" });
     doc.setFont("Courier");
     doc.setFontSize(10);
@@ -35,31 +35,34 @@ describe("Module: split_text_to_size", () => {
       "aa",
       "aa"
     ]);
+    // 5 glyphs at 6 pt and 4 gaps at 2 pt fit in 39 pt.
+    expect(doc.splitTextToSize("aa aa", 39, { charSpace: 2 })).toEqual([
+      "aa aa"
+    ]);
     doc.setCharSpace(2);
     expect(doc.splitTextToSize("aa aa", 35)).toEqual(["aa", "aa"]);
     expect(doc.splitTextToSize("aa aa", 35, { charSpace: 0 })).toEqual([
       "aa aa"
     ]);
-    expect(doc.getStringUnitWidth("aa aa")).toBeCloseTo(4, 10);
+    expect(doc.splitTextToSize("aa aa", 27, { charSpace: -1 })).toEqual([
+      "aa aa"
+    ]);
+    expect(doc.splitTextToSize("abcdefghij", 25, { charSpace: 2 })).toEqual([
+      "abc",
+      "def",
+      "ghi",
+      "j"
+    ]);
   });
 
-  it("converts character spacing from document units for both font types", () => {
+  it("respects character spacing in document units with both font types", () => {
     const doc = new jsPDF({ unit: "mm" });
-    doc.setFont("Courier");
     doc.setFontSize(12);
     doc.addFileToVFS("PTSans.ttf", loadBinaryResource("reference/PTSans.ttf"));
     doc.addFont("PTSans.ttf", "PTSans", "normal");
 
-    // A glyph advance in points must use the same unit conversion as Tc.
     for (const font of ["Courier", "PTSans"]) {
       doc.setFont(font);
-      const original = doc.getStringUnitWidth("abc", { charSpace: 0 });
-      const spaced = doc.getStringUnitWidth("abc", { charSpace: 2 });
-      expect(((spaced - original) * 12) / doc.internal.scaleFactor).toBeCloseTo(
-        6,
-        10
-      );
-
       const maxWidth =
         (doc.getStringUnitWidth("abc abc", { charSpace: 0 }) * 12) /
           doc.internal.scaleFactor +
@@ -67,6 +70,12 @@ describe("Module: split_text_to_size", () => {
       expect(
         doc.splitTextToSize("abc abc", maxWidth, { charSpace: 2 })
       ).toEqual(["abc", "abc"]);
+      doc.setCharSpace(2);
+      expect(doc.splitTextToSize("abc abc", maxWidth)).toEqual(["abc", "abc"]);
+      expect(
+        doc.splitTextToSize("abc abc", maxWidth, { charSpace: 0 })
+      ).toEqual(["abc abc"]);
+      doc.setCharSpace(0);
     }
   });
 

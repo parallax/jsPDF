@@ -3765,7 +3765,7 @@ function jsPDF(options) {
 
     //charSpace
 
-    charSpace = options.charSpace ?? activeCharSpace;
+    charSpace = options.charSpace || activeCharSpace;
 
     if (typeof charSpace !== "undefined") {
       xtra += hpf(scale(charSpace)) + " Tc\n";
@@ -3854,7 +3854,7 @@ function jsPDF(options) {
     var leading = activeFontSize * lineHeight;
     var pageWidth = scope.internal.pageSize.getWidth();
     var activeFont = fonts[activeFontKey];
-    charSpace = options.charSpace ?? activeCharSpace;
+    charSpace = options.charSpace || activeCharSpace;
     maxWidth = options.maxWidth || 0;
 
     var lineWidths;
