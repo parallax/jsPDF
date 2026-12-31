@@ -495,11 +495,13 @@ import { globalObject } from "../libs/globalObject.js";
             : options.windowHeight;
 
         pdf.context2d.save(true);
-        return html2canvas(this.prop.container, options);
+        pdf.context2d.ctx.pageOffset =
+          pdf.internal.getCurrentPageInfo().pageNumber - 1;
+        return Promise.resolve()
+          .then(() => html2canvas(this.prop.container, options))
+          .finally(() => pdf.context2d.restore(true));
       })
       .then(function toContext2d_post(canvas) {
-        this.opt.jsPDF.context2d.restore(true);
-
         // Handle old-fashioned 'onrendered' argument.
         var onRendered = this.opt.html2canvas.onrendered || function() {};
         onRendered(canvas);
@@ -1048,7 +1050,7 @@ import { globalObject } from "../libs/globalObject.js";
    * @param {FontFace[]} [options.fontFaces] A list of font-faces to match when resolving fonts. Fonts will be added to the PDF based on the specified URL. If omitted, the font match algorithm falls back to old algorithm.
    * @param {jsPDF} [options.jsPDF] jsPDF instance
    * @param {number=} [options.x] x position on the PDF document in jsPDF units.
-   * @param {number=} [options.y] y position on the PDF document in jsPDF units.
+   * @param {number=} [options.y] y position on the current PDF page in jsPDF units.
    * @param {number=} [options.width] The target width in the PDF document in jsPDF units. The rendered element will be
    * scaled such that it fits into the specified width. Has no effect if either the <code>html2canvas.scale<code> is
    * specified or the <code>windowWidth</code> option is NOT specified.

@@ -1,4 +1,4 @@
-/* global describe, it, jsPDF, comparePdf */
+/* global describe, it, expect, jsPDF, comparePdf */
 
 const render = (markup, opts = {}) =>
   new Promise(resolve => {
@@ -313,6 +313,51 @@ describe("Module: html", () => {
       )
     );
     comparePdf(doc.output(), "html-x-y.pdf", "html");
+  });
+
+  it("starts HTML on the selected page and adds pages for overflow", async () => {
+    const doc = jsPDF({ unit: "pt", format: [200, 200] });
+    doc.addPage();
+    await doc.html('<div style="height: 200px">First</div><div>Second</div>', {
+      margin: 10,
+      autoPaging: "text"
+    });
+
+    expect(doc.getNumberOfPages()).toBe(3);
+    expect(doc.internal.pages[1].join("\n")).not.toContain("(First)");
+    expect(doc.internal.pages[2].join("\n")).toContain("(First)");
+    expect(doc.internal.pages[3].join("\n")).toContain("(Second)");
+  });
+
+  it("keeps images and backgrounds on the selected page", async () => {
+    const doc = jsPDF({ unit: "pt" });
+    doc.addPage();
+    doc.addPage();
+    doc.setPage(2);
+    await doc.html(
+      '<div style="background: red"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="></div>'
+    );
+
+    expect(doc.internal.pages[1]).not.toContain("f");
+    expect(doc.internal.pages[1]).not.toContain("/I0 Do");
+    expect(doc.internal.pages[2]).toContain("f");
+    expect(doc.internal.pages[2]).toContain("/I0 Do");
+    expect(doc.getNumberOfPages()).toBe(3);
+  });
+
+  it("uses setPage for each HTML call and reuses existing pages", async () => {
+    const doc = jsPDF({ unit: "pt" });
+    doc.addPage();
+    doc.addPage();
+    doc.setPage(2);
+    await doc.html("<div>Middle</div>");
+    doc.setPage(1);
+    await doc.html("<div>Cover</div>");
+
+    expect(doc.getNumberOfPages()).toBe(3);
+    expect(doc.internal.pages[1].join("\n")).toContain("(Cover)");
+    expect(doc.internal.pages[1].join("\n")).not.toContain("(Middle)");
+    expect(doc.internal.pages[2].join("\n")).toContain("(Middle)");
   });
 
   it("is able to render html multiple times", async () => {
