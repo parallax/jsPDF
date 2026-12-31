@@ -49,7 +49,7 @@ import { jsPDF } from "../jspdf.js";
 
     var activeFont = options.font || this.internal.getFont();
     var fontSize = options.fontSize || this.internal.getFontSize();
-    var charSpace = options.charSpace || this.internal.getCharSpace();
+    var charSpace = options.charSpace ?? this.internal.getCharSpace();
 
     var widths = options.widths
       ? options.widths
@@ -180,13 +180,22 @@ import { jsPDF } from "../jspdf.js";
 
   // Note, all sizing inputs for this function must be in "font measurement units"
   // By default, for PDF, it's "point".
-  var splitParagraphIntoLines = function(text, maxlen, options) {
+  var splitParagraphIntoLines = function(text, maxlen, options, characterGap) {
     // at this time works only on Western scripts, ones with space char
     // separating the words. Feel free to expand.
 
     if (!options) {
       options = {};
     }
+
+    const getWidths = word => {
+      const widths = getCharWidthsArray.call(this, word, options);
+      return characterGap ? widths.map(width => width + characterGap) : widths;
+    };
+
+    // Charge each glyph's following gap during splitting, but allow the
+    // trailing gap since a rendered line only has gaps between glyphs.
+    maxlen += characterGap;
 
     var line = [],
       lines = [line],
@@ -196,7 +205,7 @@ import { jsPDF } from "../jspdf.js";
       word,
       widths_array,
       words = text.split(" "),
-      spaceCharWidth = getCharWidthsArray.apply(this, [" ", options])[0],
+      spaceCharWidth = getWidths(" ")[0],
       i,
       l,
       tmp,
@@ -223,7 +232,7 @@ import { jsPDF } from "../jspdf.js";
         }
       });
       words = wrds;
-      lineIndent = getStringUnitWidth.apply(this, [pad, options]);
+      lineIndent = getWidths(pad).reduce((pv, cv) => pv + cv, 0);
     }
 
     for (i = 0, l = words.length; i < l; i++) {
@@ -234,7 +243,7 @@ import { jsPDF } from "../jspdf.js";
         word = word.substr(1);
         force = 1;
       }
-      widths_array = getCharWidthsArray.apply(this, [word, options]);
+      widths_array = getWidths(word);
       current_word_length = widths_array.reduce(function(pv, cv) {
         return pv + cv;
       }, 0);
@@ -339,9 +348,7 @@ import { jsPDF } from "../jspdf.js";
             };
           } else {
             return {
-              font: f.metadata,
-              fontSize: this.internal.getFontSize(),
-              charSpace: this.internal.getCharSpace()
+              font: f.metadata
             };
           }
         } else {
@@ -376,6 +383,12 @@ import { jsPDF } from "../jspdf.js";
       ? (options.textIndent * 1.0 * this.internal.scaleFactor) / fsize
       : 0;
     newOptions.lineIndent = options.lineIndent;
+    newOptions.fontSize = fsize;
+    newOptions.charSpace = 0;
+    const characterGap =
+      ((options.charSpace ?? this.internal.getCharSpace()) *
+        this.internal.scaleFactor) /
+      fsize;
 
     var i,
       l,
@@ -385,7 +398,8 @@ import { jsPDF } from "../jspdf.js";
         splitParagraphIntoLines.apply(this, [
           paragraphs[i],
           fontUnit_maxLen,
-          newOptions
+          newOptions,
+          characterGap
         ])
       );
     }

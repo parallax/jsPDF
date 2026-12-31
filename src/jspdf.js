@@ -3702,10 +3702,16 @@ function jsPDF(options) {
 
     if (maxWidth > 0) {
       if (typeof text === "string") {
-        text = scope.splitTextToSize(text, maxWidth);
+        text = scope.splitTextToSize(text, maxWidth, {
+          charSpace: options.charSpace
+        });
       } else if (Object.prototype.toString.call(text) === "[object Array]") {
         text = text.reduce(function(acc, textLine) {
-          return acc.concat(scope.splitTextToSize(textLine, maxWidth));
+          return acc.concat(
+            scope.splitTextToSize(textLine, maxWidth, {
+              charSpace: options.charSpace
+            })
+          );
         }, []);
       }
     }

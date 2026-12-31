@@ -245,6 +245,19 @@ break`
     comparePdf(doc.output(), "text-horizontal-scaling.pdf", "text");
   });
 
+  it("should wrap letter spaced text at maxWidth", () => {
+    const doc = jsPDF({ unit: "mm", floatPrecision: 3 });
+    doc.setFont("courier");
+    doc.setFontSize(12);
+
+    // Courier occupies 2.54 mm per glyph at 12 pt before character spacing.
+    doc.text(["aa aa"], 10, 10, { maxWidth: 20, charSpace: 2 });
+    expect(doc.output().match(/\(aa(?: aa)?\) Tj/g)).toEqual([
+      "(aa) Tj",
+      "(aa) Tj"
+    ]);
+  });
+
   it("should respect autoencode and noBOM flags", () => {
     const doc = jsPDF({ floatPrecision: 2 });
 
