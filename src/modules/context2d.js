@@ -54,6 +54,7 @@ import {
     this.lineDashOffset = ctx.lineDashOffset || 0.0;
     this.lineDash = ctx.lineDash || [];
     this.margin = ctx.margin || [0, 0, 0, 0];
+    this.pageOffset = ctx.pageOffset || 0;
     this.prevPageLastElemOffset = ctx.prevPageLastElemOffset || 0;
 
     this.ignoreClearRect =
@@ -1669,7 +1670,7 @@ import {
       var min = pages[0];
       var max = pages[pages.length - 1];
       for (var i = min; i < max + 1; i++) {
-        this.pdf.setPage(i);
+        this.pdf.setPage(this.ctx.pageOffset + i);
 
         var pageWidthMinusMargins =
           this.pdf.internal.pageSize.width - this.margin[3] - this.margin[1];
@@ -1814,7 +1815,13 @@ import {
     }
 
     for (var i = 0; i < result.length; i += 1) {
-      while (this.pdf.internal.getNumberOfPages() < result[i]) {
+      // Layout uses page numbers relative to the start of the current render.
+      // Content above its top edge must not paint on an earlier PDF page.
+      result[i] = Math.max(1, result[i]);
+      while (
+        this.pdf.internal.getNumberOfPages() <
+        this.ctx.pageOffset + result[i]
+      ) {
         addPage.call(this);
       }
     }
@@ -1890,17 +1897,12 @@ import {
         }
       }
 
-      for (var j = 0; j < pages.length; j++) {
-        while (this.pdf.internal.getNumberOfPages() < pages[j]) {
-          addPage.call(this);
-        }
-      }
       sortPages(pages);
 
       var min = pages[0];
       var max = pages[pages.length - 1];
       for (var k = min; k < max + 1; k++) {
-        this.pdf.setPage(k);
+        this.pdf.setPage(this.ctx.pageOffset + k);
 
         this.fillStyle = fillStyle;
         this.strokeStyle = strokeStyle;
@@ -2319,7 +2321,7 @@ import {
       var min = pages[0];
       var max = pages[pages.length - 1];
       for (var i = min; i < max + 1; i++) {
-        this.pdf.setPage(i);
+        this.pdf.setPage(this.ctx.pageOffset + i);
 
         var topMargin = i === 1 ? this.posY + this.margin[0] : this.margin[0];
         var firstPageHeight =
