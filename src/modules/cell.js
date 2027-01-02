@@ -213,7 +213,12 @@ import { jsPDF } from "../jspdf.js";
     }
 
     for (var i = 0; i < text.length; i++) {
-      tempWidth = this.getStringUnitWidth(text[i], { font: font }) * fontSize;
+      // Match text() placement, which does not apply kerning to built-in fonts.
+      tempWidth =
+        this.getStringUnitWidth(text[i], {
+          font: font,
+          doKerning: false
+        }) * fontSize;
       if (width < tempWidth) {
         width = tempWidth;
       }
