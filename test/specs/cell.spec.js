@@ -45,6 +45,13 @@ describe("Module: Cell", () => {
     );
   });
 
+  it("measures adjacent glyphs as they are placed by text()", () => {
+    var doc = new jsPDF("p", "pt", "a4");
+    var width = doc.getTextDimensions("F.").w;
+    var separate = doc.getTextDimensions("F").w + doc.getTextDimensions(".").w;
+    expect(width).toBeCloseTo(separate, 8);
+  });
+
   var generateData = function(amount) {
     var result = [];
     var data = {
